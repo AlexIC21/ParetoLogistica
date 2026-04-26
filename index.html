@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Curva de Pareto ABC — EcoEnergía Bolivia S.A.</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue-50:  #E6F1FB; --blue-200: #85B7EB; --blue-600: #185FA5; --blue-800: #0C447C;
+    --green-50: #EAF3DE; --green-200:#97C459;  --green-600:#3B6D11; --green-800:#27500A;
+    --gray-50:  #F1EFE8; --gray-200: #B4B2A9;  --gray-600: #5F5E5A; --gray-800: #444441;
+    --coral:    #D85A30;
+    --text:     #1a1a1a;
+    --text-sec: #5a5a5a;
+    --bg:       #f8f8f6;
+    --surface:  #ffffff;
+    --border:   rgba(0,0,0,0.10);
+    --radius:   10px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --blue-50:  #0C447C; --blue-200: #185FA5; --blue-600: #85B7EB; --blue-800: #B5D4F4;
+      --green-50: #27500A; --green-200:#3B6D11;  --green-600:#97C459; --green-800:#C0DD97;
+      --gray-50:  #444441; --gray-200: #5F5E5A;  --gray-600: #B4B2A9; --gray-800: #D3D1C7;
+      --text:     #f0ede8;
+      --text-sec: #a8a49e;
+      --bg:       #1a1917;
+      --surface:  #242320;
+      --border:   rgba(255,255,255,0.10);
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .page { max-width: 960px; margin: 0 auto; }
+
+  header { margin-bottom: 2rem; }
+  .logo-row { display: flex; align-items: center; gap: 12px; margin-bottom: 0.5rem; }
+  .logo-badge {
+    background: var(--blue-600); color: var(--blue-800);
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 4px 10px; border-radius: 6px; color: #fff;
+  }
+  .subtitle { font-size: 13px; color: var(--text-sec); }
+  h1 { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .kpi-label { font-size: 11px; color: var(--text-sec); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .kpi-value { font-size: 22px; font-weight: 600; }
+  .kpi-sub   { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+  .kv-a { color: var(--blue-600); }
+  .kv-b { color: var(--green-600); }
+  .kv-c { color: var(--gray-600); }
+  .kv-t { color: var(--text); }
+
+  .chart-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .chart-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 1rem; }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    font-size: 12px; color: var(--text-sec);
+    margin-bottom: 1rem;
+  }
+  .leg-item { display: flex; align-items: center; gap: 6px; }
+  .leg-sq { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; }
+  .leg-line {
+    width: 22px; height: 2px; flex-shrink: 0;
+    background: var(--coral);
+    position: relative;
+  }
+  .leg-line::after {
+    content: ''; position: absolute;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--coral);
+    top: -2px; left: 50%; transform: translateX(-50%);
+  }
+  .leg-dashed {
+    width: 22px; height: 0; border-top: 2px dashed #999;
+    flex-shrink: 0;
+  }
+
+  .chart-wrap { position: relative; width: 100%; height: 380px; }
+
+  .table-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .table-title { font-size: 14px; font-weight: 600; color: var(--text); padding: 1rem 1.25rem 0.75rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    font-size: 11px; font-weight: 600; color: var(--text-sec);
+    text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 8px 12px; border-bottom: 0.5px solid var(--border);
+    text-align: right; background: var(--bg);
+  }
+  th:first-child, th:nth-child(2) { text-align: left; }
+  td { padding: 9px 12px; border-bottom: 0.5px solid var(--border); text-align: right; }
+  td:first-child { text-align: left; font-weight: 500; }
+  td:nth-child(2) { text-align: left; }
+  tr:last-child td { border-bottom: none; }
+  tr.row-a { background: color-mix(in srgb, var(--blue-50) 40%, transparent); }
+  tr.row-b { background: color-mix(in srgb, var(--green-50) 40%, transparent); }
+  tr.row-c { background: color-mix(in srgb, var(--gray-50) 40%, transparent); }
+
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 4px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  }
+  .ba { background: var(--blue-50);  color: var(--blue-800); }
+  .bb { background: var(--green-50); color: var(--green-800); }
+  .bc { background: var(--gray-50);  color: var(--gray-800); }
+
+  .progress-wrap { height: 6px; background: var(--border); border-radius: 3px; width: 80px; display: inline-block; vertical-align: middle; }
+  .progress-bar  { height: 100%; border-radius: 3px; }
+
+  footer { font-size: 11px; color: var(--text-sec); text-align: center; padding-top: 1rem; }
+
+  @media (max-width: 600px) {
+    .chart-wrap { height: 300px; }
+    h1 { font-size: 18px; }
+    .kpi-value { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="logo-row">
+      <span class="logo-badge">UCB · Logística y Cadena de Suministros</span>
+    </div>
+    <h1>Curva de Pareto — Clasificación ABC</h1>
+    <p class="subtitle">EcoEnergía Bolivia S.A. &nbsp;·&nbsp; Centro de Distribución El Alto &nbsp;·&nbsp; Análisis de Inventarios</p>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Valor total inventario</div>
+      <div class="kpi-value kv-t">USD 1,500,000</div>
+      <div class="kpi-sub">10 ítems analizados</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Categoría A</div>
+      <div class="kpi-value kv-a">78.7%</div>
+      <div class="kpi-sub">4 ítems · 40% del catálogo</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Categoría B</div>
+      <div class="kpi-value kv-b">14.0%</div>
+      <div class="kpi-sub">3 ítems · 30% del catálogo</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Categoría C</div>
+      <div class="kpi-value kv-c">7.3%</div>
+      <div class="kpi-sub">3 ítems · 30% del catálogo</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Diagrama de Pareto por valor de consumo anual</div>
+    <div class="legend">
+      <span class="leg-item"><span class="leg-sq" style="background:#185FA5"></span> Categoría A</span>
+      <span class="leg-item"><span class="leg-sq" style="background:#3B6D11"></span> Categoría B</span>
+      <span class="leg-item"><span class="leg-sq" style="background:#888780"></span> Categoría C</span>
+      <span class="leg-item"><span class="leg-line"></span> % acumulado</span>
+      <span class="leg-item"><span class="leg-dashed"></span> Límite 80%</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="pareto" role="img"
+        aria-label="Gráfico de Pareto ABC. Los primeros 4 ítems (Baterías Litio, Paneles 500W, Inversores 5kW, Estructuras Aluminio) concentran el 78.7% del valor total del inventario.">
+        Curva de Pareto: categoría A = 78.7% del valor con 40% de los ítems.
+      </canvas>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-title">Tabla de clasificación ABC ordenada por valor decreciente</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Ítem</th>
+          <th>Descripción</th>
+          <th>Demanda (ud)</th>
+          <th>Costo unit. (USD)</th>
+          <th>Valor anual (USD)</th>
+          <th>% total</th>
+          <th>% acumulado</th>
+          <th>Clase</th>
+        </tr>
+      </thead>
+      <tbody id="tbl"></tbody>
+    </table>
+  </div>
+
+  <footer>Caso de Estudio · Evaluación 2do E.C. · Logística y Cadena de Suministros · UCB</footer>
+
+</div>
+
+<script>
+const data = [
+  { n:2,  name:'Baterías de Litio',       dem:800,   cost:600,  cat:'A' },
+  { n:1,  name:'Paneles Solares 500W',     dem:2000,  cost:150,  cat:'A' },
+  { n:6,  name:'Inversores 5kW',           dem:500,   cost:400,  cat:'A' },
+  { n:3,  name:'Estructuras de Aluminio',  dem:5000,  cost:40,   cat:'A' },
+  { n:7,  name:'Tableros Eléctricos',      dem:1000,  cost:80,   cat:'B' },
+  { n:10, name:'Soportes Plásticos',       dem:8000,  cost:10,   cat:'B' },
+  { n:9,  name:'Fusibles DC',              dem:10000, cost:5,    cat:'B' },
+  { n:8,  name:'Medidores',                dem:1500,  cost:30,   cat:'C' },
+  { n:4,  name:'Cables Solares',           dem:20000, cost:2,    cat:'C' },
+  { n:5,  name:'Conectores MC4',           dem:50000, cost:0.5,  cat:'C' },
+];
+
+const total = data.reduce((s,d)=>s+d.dem*d.cost, 0);
+let cum = 0;
+const rows = data.map(d => {
+  const val = d.dem * d.cost;
+  const pct = val / total;
+  cum += pct;
+  return { ...d, val, pct, cum: Math.min(cum, 1) };
+});
+
+const colors = { A:'#185FA5', B:'#3B6D11', C:'#888780' };
+const rowCls  = { A:'row-a',  B:'row-b',   C:'row-c'  };
+const bdgCls  = { A:'ba',     B:'bb',       C:'bc'     };
+
+const tbody = document.getElementById('tbl');
+rows.forEach(r => {
+  const pctBar = `<div class="progress-wrap"><div class="progress-bar" style="width:${(r.pct*100).toFixed(1)}%;background:${colors[r.cat]}"></div></div>`;
+  tbody.innerHTML += `
+    <tr class="${rowCls[r.cat]}">
+      <td>Ítem ${r.n}</td>
+      <td>${r.name}</td>
+      <td>${r.dem.toLocaleString('es')}</td>
+      <td>${r.cost.toLocaleString('es', {minimumFractionDigits:2})}</td>
+      <td><strong>${r.val.toLocaleString('es')}</strong></td>
+      <td>${pctBar} ${(r.pct*100).toFixed(1)}%</td>
+      <td>${(r.cum*100).toFixed(1)}%</td>
+      <td><span class="badge ${bdgCls[r.cat]}">${r.cat}</span></td>
+    </tr>`;
+});
+
+const labels   = rows.map(r => r.name.replace('Solares','Sol.').replace('Eléctricos','Eléct.').replace('Plásticos','Plást.').replace('Aluminio','Al.').replace('Inversores','Invers.'));
+const pcts     = rows.map(r => parseFloat((r.pct*100).toFixed(2)));
+const cums     = rows.map(r => parseFloat((r.cum*100).toFixed(2)));
+const barClrs  = rows.map(r => colors[r.cat]);
+const limit80  = rows.map(() => 80);
+
+new Chart(document.getElementById('pareto'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      {
+        type: 'bar',
+        label: '% valor individual',
+        data: pcts,
+        backgroundColor: barClrs,
+        yAxisID: 'y',
+        order: 2,
+        borderRadius: 3,
+        borderSkipped: false,
+      },
+      {
+        type: 'line',
+        label: '% acumulado',
+        data: cums,
+        borderColor: '#D85A30',
+        borderWidth: 2.5,
+        pointRadius: 5,
+        pointBackgroundColor: '#D85A30',
+        pointBorderColor: '#fff',
+        pointBorderWidth: 1.5,
+        fill: false,
+        tension: 0,
+        yAxisID: 'y2',
+        order: 1,
+      },
+      {
+        type: 'line',
+        label: 'Límite 80%',
+        data: limit80,
+        borderColor: '#aaaaaa',
+        borderWidth: 1.5,
+        borderDash: [6, 4],
+        pointRadius: 0,
+        fill: false,
+        yAxisID: 'y2',
+        order: 0,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1a1917',
+        titleColor: '#f0ede8',
+        bodyColor: '#a8a49e',
+        padding: 10,
+        callbacks: {
+          label: ctx => {
+            if (ctx.dataset.label === '% valor individual')
+              return ` Valor: ${rows[ctx.dataIndex].val.toLocaleString('es')} USD (${ctx.raw}%)`;
+            if (ctx.dataset.label === '% acumulado')
+              return ` Acumulado: ${ctx.raw}%`;
+            return null;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: {
+          autoSkip: false,
+          maxRotation: 38,
+          font: { size: 11 },
+          color: '#5a5a5a',
+        },
+        grid: { display: false },
+      },
+      y: {
+        position: 'left',
+        title: { display: true, text: '% del valor total', font: { size: 11 }, color: '#5a5a5a' },
+        max: 40,
+        ticks: { callback: v => v + '%', font: { size: 11 }, color: '#5a5a5a' },
+        grid: { color: 'rgba(0,0,0,0.06)' },
+      },
+      y2: {
+        position: 'right',
+        title: { display: true, text: '% acumulado', font: { size: 11 }, color: '#5a5a5a' },
+        min: 0, max: 100,
+        ticks: { callback: v => v + '%', font: { size: 11 }, color: '#5a5a5a' },
+        grid: { drawOnChartArea: false },
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
